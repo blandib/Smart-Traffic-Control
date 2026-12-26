@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Smart Traffic Control | South Africa Demo</title>
+<style>
+:root{--bg:#0b1220;--panel:#121d2d;--panel2:#172438;--road:#303946;--road-edge:#657181;--text:#edf3fb;--muted:#91a1b5;--line:#e8edf4;--amber:#f5b82e;--red:#ff4545;--green:#28d17c;--blue:#4e8cff;--border:#29394e}
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(circle at 15% 0%,#172b43 0,#0b1220 42%);color:var(--text);min-height:100vh;padding:28px 20px 40px}
+.app{max-width:1280px;margin:auto}.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}.brand{display:flex;align-items:center;gap:13px}.brand-mark{width:44px;height:44px;border-radius:13px;background:linear-gradient(145deg,#367bf5,#1749a5);display:grid;place-items:center;font-size:22px;box-shadow:0 8px 24px #1b58b755}.eyebrow{font-size:.69rem;letter-spacing:.16em;color:#80a9e9;font-weight:800;text-transform:uppercase}.brand h1{font-size:1.35rem;letter-spacing:-.03em}.demo-tag{border:1px solid #276b4c;background:#123a2b;color:#79e6ad;padding:8px 12px;border-radius:999px;font-size:.75rem;font-weight:800;letter-spacing:.06em}.intro{margin-bottom:22px}.intro h2{font-size:1.65rem;letter-spacing:-.04em;margin-bottom:6px}.intro p{color:var(--muted);font-size:.91rem;line-height:1.5}.layout{display:grid;grid-template-columns:minmax(500px,1.35fr) minmax(320px,.8fr);gap:20px;align-items:start}.card{background:linear-gradient(180deg,#152236,#111b2a);border:1px solid var(--border);border-radius:18px;box-shadow:0 16px 45px #0003}.intersection-card{padding:18px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.section-head h3,.panel h3{font-size:.92rem;font-weight:750}.subtle{font-size:.72rem;color:var(--muted)}.live{display:flex;align-items:center;gap:7px;color:#78e4aa;font-size:.72rem;font-weight:700}.live:before{content:"";width:7px;height:7px;border-radius:50%;background:#2bd17d;box-shadow:0 0 10px #2bd17d}
+.scene{position:relative;width:100%;aspect-ratio:1.12/1;min-height:440px;max-height:620px;overflow:hidden;border-radius:13px;background-color:#23402f;background-image:linear-gradient(45deg,#ffffff06 25%,transparent 25%,transparent 75%,#ffffff06 75%),linear-gradient(45deg,#ffffff06 25%,transparent 25%,transparent 75%,#ffffff06 75%);background-size:34px 34px;background-position:0 0,17px 17px;border:1px solid #405a4a}
+.road-v,.road-h{position:absolute;background:var(--road);box-shadow:inset 0 0 0 3px var(--road-edge)}.road-v{width:34%;height:100%;left:33%;top:0}.road-h{height:34%;width:100%;left:0;top:33%}.road-v:before,.road-h:before{content:"";position:absolute;opacity:.85}.road-v:before{height:100%;width:2px;left:50%;background:repeating-linear-gradient(to bottom,#f7cf55 0 15px,transparent 15px 29px)}.road-h:before{width:100%;height:2px;top:50%;background:repeating-linear-gradient(to right,#f7cf55 0 15px,transparent 15px 29px)}
+/* Stop bars and pedestrian crossings */
+.stop{position:absolute;background:#f7f8fa;z-index:2}.stop.n{height:4px;width:29%;left:35.5%;top:32%}.stop.s{height:4px;width:29%;left:35.5%;bottom:32%}.stop.w{width:4px;height:29%;top:35.5%;left:32%}.stop.e{width:4px;height:29%;top:35.5%;right:32%}.crosswalk{position:absolute;z-index:2;display:flex;gap:5px}.crosswalk span{background:#f4f6f8;opacity:.9;border-radius:1px}.crosswalk.n,.crosswalk.s{width:28%;height:5%;left:36%;display:grid;grid-template-columns:repeat(7,1fr)}.crosswalk.n{top:25%}.crosswalk.s{bottom:25%}.crosswalk.n span,.crosswalk.s span{height:100%}.crosswalk.w,.crosswalk.e{height:28%;width:5%;top:36%;display:grid;grid-template-rows:repeat(7,1fr)}.crosswalk.w{left:25%}.crosswalk.e{right:25%}.crosswalk.w span,.crosswalk.e span{width:100%}
+.center-island{position:absolute;z-index:3;left:42%;top:42%;width:16%;height:16%;border:2px dashed #ffffff70;border-radius:10px;background:#202b38e8;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;box-shadow:0 4px 18px #0005}.phase{font-size:.55rem;color:#a9bbd1;letter-spacing:.09em;font-weight:800}.phase-name{font-size:.68rem;font-weight:900;margin:4px 0}.countdown{font-size:1.5rem;line-height:1;font-weight:900;font-variant-numeric:tabular-nums}.sec{font-size:.55rem;color:#a9bbd1}
+.signal{position:absolute;z-index:5;background:#0a0e14;border:2px solid #667487;border-radius:9px;padding:5px;display:flex;flex-direction:column;gap:4px;box-shadow:0 5px 12px #0009}.signal .lamp{width:15px;height:15px;border-radius:50%;background:#252c35;border:1px solid #414c5a}.lamp.on.red{background:var(--red);box-shadow:0 0 12px var(--red)}.lamp.on.amber{background:var(--amber);box-shadow:0 0 12px var(--amber)}.lamp.on.green{background:var(--green);box-shadow:0 0 12px var(--green)}.sig-n{top:34%;left:36%}.sig-s{bottom:34%;right:36%}.sig-w{top:36%;left:34%}.sig-e{bottom:36%;right:34%}.direction{position:absolute;z-index:4;color:#e5edf7;font-size:.63rem;font-weight:800;letter-spacing:.08em;text-shadow:0 2px 4px #000}.dir-n{top:5%;left:50%;transform:translateX(-50%)}.dir-s{bottom:5%;left:50%;transform:translateX(-50%)}.dir-w{left:4%;top:50%;transform:translateY(-50%)}.dir-e{right:4%;top:50%;transform:translateY(-50%)}
+.vehicle{position:absolute;z-index:4;width:13px;height:23px;border-radius:5px;background:var(--car,#4f9cff);border:1px solid #ffffffa8;box-shadow:0 2px 5px #0008}.vehicle:before{content:"";position:absolute;left:2px;right:2px;top:4px;height:6px;border-radius:2px;background:#dceeff99}.vehicle:after{content:"";position:absolute;left:-2px;right:-2px;bottom:3px;height:3px;background:#ffdf82;border-radius:2px}.v-n{left:43%;top:8%;transform:rotate(180deg)}.v-n2{left:43%;top:15%;transform:rotate(180deg);--car:#e9a34b}.v-s{right:43%;bottom:8%}.v-s2{right:43%;bottom:15%;--car:#bd85ee}.v-w{top:43%;left:8%;transform:rotate(90deg);--car:#4ed0b0}.v-w2{top:43%;left:15%;transform:rotate(90deg);--car:#e9a34b}.v-e{bottom:43%;right:8%;transform:rotate(-90deg);--car:#bd85ee}.v-e2{bottom:43%;right:15%;transform:rotate(-90deg);--car:#4f9cff}
+.scene.moving-n .v-n,.scene.moving-n .v-n2{animation:move-n 4s linear infinite}.scene.moving-s .v-s,.scene.moving-s .v-s2{animation:move-s 4s linear infinite}.scene.moving-e .v-e,.scene.moving-e .v-e2{animation:move-e 4s linear infinite}.scene.moving-w .v-w,.scene.moving-w .v-w2{animation:move-w 4s linear infinite}@keyframes move-n{to{top:88%}}@keyframes move-s{to{bottom:88%}}@keyframes move-e{to{right:88%}}@keyframes move-w{to{left:88%}}
+/* Pedestrian signal heads and corner request stations */
+.ped-signal{position:absolute;z-index:7;background:#090e15;border:2px solid #728197;border-radius:8px;padding:4px 5px;display:flex;flex-direction:column;align-items:center;gap:3px;box-shadow:0 4px 10px #000b;min-width:27px}
+.ped-icon{font-size:15px;line-height:1;color:#394453;filter:grayscale(1);opacity:.42}
+.ped-icon.walk.on{color:#38e28a;filter:none;opacity:1;text-shadow:0 0 9px #28d17c}
+.ped-icon.ped-stop.on{color:#ff5555;filter:none;opacity:1;text-shadow:0 0 9px #ff4545}
+.ped-icon.ped-stop.flash{animation:ped-flash .55s steps(2,end) infinite}
+@keyframes ped-flash{50%{opacity:.18}}
+.ped-nw{left:29%;top:29%}.ped-ne{right:29%;top:29%}.ped-sw{left:29%;bottom:29%}.ped-se{right:29%;bottom:29%}
+.ped-request{position:absolute;z-index:8;display:flex;align-items:center;gap:4px;padding:5px 7px;border:1px solid #66809c;border-radius:7px;background:#102137eF;color:#eaf3ff;font-size:clamp(8px,.68vw,11px);font-weight:800;cursor:pointer;box-shadow:0 3px 8px #0008;white-space:nowrap}
+.ped-request:hover{background:#1c3d60}.ped-request:focus-visible{outline:2px solid #9ac5ff;outline-offset:2px}.ped-request .request-led{width:7px;height:7px;border-radius:50%;background:#64748b}.ped-request.pending .request-led{background:#ffc247;box-shadow:0 0 8px #ffc247}.ped-request.served{border-color:#2b9b68}.ped-request:disabled{cursor:default;opacity:.85}
+.req-nw{left:17%;top:30%}.req-ne{right:17%;top:30%}.req-sw{left:17%;bottom:30%}.req-se{right:17%;bottom:30%}
+.ped-status{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 11px;border-radius:9px;background:#0d1726;border:1px solid #26384d;margin-top:12px}
+.ped-status strong{font-size:.75rem}.ped-status span{font-size:.7rem;color:#91a1b5}.ped-status .waiting{color:#ffc247;font-weight:800}.ped-buttons{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}.ped-buttons .btn{font-size:.69rem;padding:8px}
+.scene.ped-active .vehicle{animation:none!important}
+.analytics-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}.analytics-stat{background:#0d1726;border:1px solid #26384d;border-radius:10px;padding:11px}.analytics-stat small{display:block;color:var(--muted);font-size:.67rem;margin-bottom:5px}.analytics-stat strong{font-size:1.2rem;font-variant-numeric:tabular-nums}.analytics-stat em{display:block;color:#91a1b5;font-size:.64rem;font-style:normal;margin-top:3px}.analytics-chart{display:flex;align-items:end;gap:6px;height:100px;padding:10px 8px 4px;background:#0d1726;border:1px solid #26384d;border-radius:9px;margin-top:10px}.chart-column{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:end;height:100%;gap:4px}.chart-bars{height:72px;width:100%;display:flex;align-items:end;justify-content:center;gap:2px}.chart-bars i{display:block;width:42%;min-height:2px;border-radius:3px 3px 0 0;background:#4e8cff}.chart-bars i.ew{background:#28d17c}.chart-column small{font-size:.55rem;color:#91a1b5}.analytics-legend{display:flex;gap:14px;color:#aebdd0;font-size:.65rem;margin-top:8px}.analytics-legend i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:5px}.congestion-pill{display:inline-flex;padding:5px 8px;border-radius:99px;background:#153c2d;color:#80e5b0;font-size:.66rem;font-weight:800}.congestion-pill.medium{background:#493719;color:#ffd27b}.congestion-pill.high{background:#4b2025;color:#ff9a9a}
+@media(max-width:600px){.ped-request{padding:4px;font-size:8px}.req-nw{left:12%;top:29%}.req-ne{right:12%;top:29%}.req-sw{left:12%;bottom:29%}.req-se{right:12%;bottom:29%}.ped-signal{padding:3px}.ped-icon{font-size:12px}.ped-nw{left:28%;top:28%}.ped-ne{right:28%;top:28%}.ped-sw{left:28%;bottom:28%}.ped-se{right:28%;bottom:28%}}
+/* Dedicated right-turn lanes, arrows and protected arrow signal heads */
+.turn-lane{position:absolute;z-index:2;color:#f4f6f8;font-size:clamp(17px,2.2vw,25px);font-weight:900;text-shadow:0 1px 3px #111;opacity:.9}
+.turn-lane.n{left:47%;top:28%;transform:rotate(180deg)}.turn-lane.s{right:47%;bottom:28%}.turn-lane.w{left:28%;top:47%;transform:rotate(90deg)}.turn-lane.e{right:28%;bottom:47%;transform:rotate(-90deg)}
+.turn-lane-label{position:absolute;z-index:3;color:#dbe5ef;font-size:8px;font-weight:800;letter-spacing:.05em;background:#172334c9;border:1px solid #718096;border-radius:4px;padding:2px 4px}
+.turn-lane-label.n{left:39%;top:21%}.turn-lane-label.s{right:39%;bottom:21%}.turn-lane-label.w{left:19%;top:40%}.turn-lane-label.e{right:19%;bottom:40%}
+.arrow-signal{position:absolute;z-index:6;background:#090e15;border:2px solid #728197;border-radius:7px;padding:4px;display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 4px 10px #000b}
+.arrow-signal .arrow-lamp{width:19px;height:19px;border-radius:50%;display:grid;place-items:center;color:#46515e;background:#242c36;font-size:14px;line-height:1}
+.arrow-signal .arrow-lamp.on{color:#39e28b;background:#123c2a;text-shadow:0 0 9px #28d17c;box-shadow:0 0 10px #28d17c}
+.arrow-signal .arrow-lamp.amber.on{color:#ffd15c;background:#493817;text-shadow:0 0 9px #f5b82e;box-shadow:0 0 10px #f5b82e}
+.arrow-n{left:43%;top:34%}.arrow-s{right:43%;bottom:34%}.arrow-w{left:34%;top:43%}.arrow-e{right:34%;bottom:43%}
+.turn-car{position:absolute;z-index:8;display:none;font-size:20px;filter:drop-shadow(0 2px 3px #000)}.turn-car.active{display:block;animation:turn-demo 3.5s ease-in-out both}
+.turn-car.n{left:47%;top:12%}.turn-car.s{right:47%;bottom:12%;transform:rotate(180deg)}.turn-car.w{left:10%;top:47%;transform:rotate(90deg)}.turn-car.e{right:10%;bottom:47%;transform:rotate(-90deg)}
+@keyframes turn-demo{0%{opacity:1;transform:translate(0,0) rotate(0)}45%{transform:translate(0,100px) rotate(35deg)}100%{opacity:.15;transform:translate(70px,145px) rotate(90deg)}}
+.right-turn-panel{margin-top:12px;padding:11px;border:1px solid #35506d;background:#13243a;border-radius:10px}.right-turn-panel h4{font-size:.75rem;margin-bottom:8px;color:#a9ceff}.right-turn-actions{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.btn.turn{font-size:.68rem;padding:8px 6px;background:#1b3552;border-color:#42678e}.turn-status{font-size:.68rem;color:#a8bdd5;margin-top:8px;line-height:1.4}
+/* Emergency vehicle priority demonstration */
+.emergency-vehicle{position:absolute;z-index:9;display:none;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;background:#172033;border:2px solid #f7cf55;box-shadow:0 0 0 3px #f7cf5533,0 0 18px #f7cf5577;font-size:19px;animation:emergency-pulse .65s ease-in-out infinite alternate}
+.emergency-vehicle.visible{display:flex}.emergency-vehicle.axis-ns{left:calc(50% - 15px);top:18%}.emergency-vehicle.axis-ew{right:18%;top:calc(50% - 15px)}
+@keyframes emergency-pulse{to{filter:brightness(1.5);box-shadow:0 0 0 5px #f7cf5522,0 0 24px #f7cf55}}
+.emergency-panel{margin-top:12px;padding:11px;border:1px solid #5a4930;background:#251f17;border-radius:10px}
+.emergency-panel h4{font-size:.75rem;margin-bottom:8px;color:#ffd27b}.emergency-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}.btn.emergency{background:#49351c;border-color:#80602c;color:#ffe0a3;font-size:.68rem;padding:9px 6px}.btn.emergency:hover{background:#62451f}.emergency-status{font-size:.68rem;color:#c9b58e;margin-top:8px;line-height:1.4}.emergency-status.active{color:#8ee9b7;font-weight:800}
+.legend{display:flex;gap:15px;flex-wrap:wrap;margin-top:14px;color:var(--muted);font-size:.7rem}.legend span{display:flex;align-items:center;gap:6px}.dot{width:8px;height:8px;border-radius:50%}.dot.red{background:var(--red)}.dot.amber{background:var(--amber)}.dot.green{background:var(--green)}
+.right-col{display:grid;gap:16px}.panel{padding:18px}.panel-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}.status-chip{padding:5px 8px;border-radius:6px;background:#173c2e;color:#7ee5ad;font-size:.65rem;font-weight:800}.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#0d1726;border:1px solid #26384d;border-radius:11px;padding:12px}.stat-label{font-size:.68rem;color:var(--muted);margin-bottom:7px}.stat-value{font-size:1.35rem;font-weight:850;font-variant-numeric:tabular-nums}.stat-note{font-size:.62rem;color:#7d91a9;margin-top:3px}.approaches{display:grid;gap:10px}.adaptive-panel{margin-top:12px;padding:11px;border:1px solid #31577a;background:#10243a;border-radius:10px}.adaptive-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.adaptive-head h4{font-size:.75rem;color:#a9ceff}.adaptive-state{font-size:.62rem;font-weight:850;color:#8ee9b7}.detector-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}.detector{background:#0b1726;border:1px solid #2b4058;border-radius:8px;padding:8px}.detector strong{display:block;font-size:.68rem}.detector span{font-size:.65rem;color:#91a1b5}.detector .level{display:block;margin-top:4px;font-size:.68rem;font-weight:850;color:#8ee9b7}.detector .level.medium{color:#ffd27b}.detector .level.high{color:#ff9a83}.adaptive-explain{font-size:.65rem;color:#a9bbd1;line-height:1.45;margin-top:8px}.approach{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px}.approach-label{font-size:.75rem;font-weight:700}.approach small{display:block;color:var(--muted);font-size:.64rem;margin-top:2px}.queue{font-size:.83rem;font-weight:850;background:#1b2a40;border:1px solid #30445e;border-radius:7px;padding:6px 10px;min-width:40px;text-align:center}.bar{height:5px;background:#24354a;border-radius:9px;margin-top:7px;overflow:hidden}.bar i{display:block;height:100%;width:40%;background:linear-gradient(90deg,#438cff,#68b5ff);border-radius:9px;transition:width .3s}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}.btn{border:1px solid #344961;background:#1c2c42;color:var(--text);padding:10px 12px;border-radius:9px;font-weight:750;font-size:.75rem;cursor:pointer;transition:.2s}.btn:hover{background:#29415f;transform:translateY(-1px)}.btn.primary{background:#2868dc;border-color:#3679ef}.btn.primary:hover{background:#1f57bd}.btn.danger{background:#46242b;border-color:#70404a}.btn:focus-visible{outline:2px solid #8ab6ff;outline-offset:2px}.note{font-size:.68rem;color:var(--muted);line-height:1.5;margin-top:12px}.log{height:120px;overflow:auto;display:flex;flex-direction:column;gap:7px}.log-entry{font-family:ui-monospace,monospace;font-size:.66rem;color:#b7c6d8;border-left:2px solid #438cff;padding-left:8px}.log-entry time{color:#7890ad;margin-right:6px}.footer{margin-top:18px;color:#70839b;font-size:.66rem;text-align:center;line-height:1.5}.footer strong{color:#a8b9cc}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.scene{max-width:650px;margin:auto}.right-col{grid-template-columns:1fr 1fr}.right-col .panel:last-child{grid-column:1/-1}}.analytics-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}.analytics-stat{background:#0d1726;border:1px solid #26384d;border-radius:10px;padding:11px}.analytics-stat small{display:block;color:var(--muted);font-size:.67rem;margin-bottom:5px}.analytics-stat strong{font-size:1.2rem;font-variant-numeric:tabular-nums}.analytics-stat em{display:block;color:#91a1b5;font-size:.64rem;font-style:normal;margin-top:3px}.analytics-chart{display:flex;align-items:end;gap:6px;height:100px;padding:10px 8px 4px;background:#0d1726;border:1px solid #26384d;border-radius:9px;margin-top:10px}.chart-column{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:end;height:100%;gap:4px}.chart-bars{height:72px;width:100%;display:flex;align-items:end;justify-content:center;gap:2px}.chart-bars i{display:block;width:42%;min-height:2px;border-radius:3px 3px 0 0;background:#4e8cff}.chart-bars i.ew{background:#28d17c}.chart-column small{font-size:.55rem;color:#91a1b5}.analytics-legend{display:flex;gap:14px;color:#aebdd0;font-size:.65rem;margin-top:8px}.analytics-legend i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:5px}.congestion-pill{display:inline-flex;padding:5px 8px;border-radius:99px;background:#153c2d;color:#80e5b0;font-size:.66rem;font-weight:800}.congestion-pill.medium{background:#493719;color:#ffd27b}.congestion-pill.high{background:#4b2025;color:#ff9a9a}
+@media(max-width:600px){body{padding:17px 11px}.topbar{align-items:flex-start}.brand h1{font-size:1.05rem}.intro h2{font-size:1.35rem}.intersection-card,.panel{padding:12px}.scene{min-height:340px}.right-col{grid-template-columns:1fr}.right-col .panel:last-child{grid-column:auto}.signal .lamp{width:12px;height:12px}.signal{padding:4px;gap:3px}.center-island{left:40%;top:40%;width:20%;height:20%}.countdown{font-size:1.15rem}}
+
+/* Step 7 — professional presentation and briefing layer */
+.presentation-tools{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}.presentation-clock{min-width:138px;text-align:right;padding-right:10px;border-right:1px solid #34465c}.presentation-clock strong{display:block;font-size:.92rem;font-variant-numeric:tabular-nums}.presentation-clock small{display:block;color:var(--muted);font-size:.62rem}.presentation-btn{border:1px solid #3a5270;background:#1a2b42;color:#eaf2ff;padding:9px 11px;border-radius:8px;font-size:.69rem;font-weight:800;cursor:pointer}.presentation-btn:hover{background:#29415f}.controller-health{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border-radius:7px;background:#173c2e;color:#82e8b2;font-size:.65rem;font-weight:850;letter-spacing:.04em}.controller-health:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}.controller-health.warning{background:#493719;color:#ffd27b}.controller-health.critical{background:#4b2025;color:#ff9a9a}.alert-strip{display:flex;align-items:center;gap:10px;padding:10px 13px;margin:-8px 0 18px;border:1px solid #344961;border-radius:10px;background:#101d2e;color:#b8c9dc;font-size:.72rem}.alert-strip strong{color:#eaf2ff;white-space:nowrap}.alert-strip .alert-message{flex:1}.alert-strip.warning{border-color:#80602c;background:#251f17}.alert-strip.critical{border-color:#87434a;background:#28171d}.presentation .app{max-width:1600px}.presentation .scene{max-height:720px}.presentation .card{box-shadow:0 18px 55px #0005}.presentation .topbar{margin-bottom:18px}.presentation-exit{display:none}.presentation .presentation-enter{display:none}.presentation .presentation-exit{display:inline-block}@media(max-width:900px){.topbar{flex-wrap:wrap}.presentation-tools{width:100%;justify-content:flex-start}.presentation-clock{text-align:left}}@media print{body{background:#fff!important;color:#111!important;padding:0!important}.app{max-width:none!important}.card,.alert-strip{background:#fff!important;color:#111!important;border:1px solid #bbb!important;box-shadow:none!important;break-inside:avoid}.topbar,.intro,.section-head,.panel-title,.stat-label,.stat-note,.subtle,.note,.footer,.log-entry,.analytics-stat small,.analytics-stat em{color:#333!important}.presentation-tools,.controls,.ped-buttons,.right-turn-actions,.emergency-actions,.btn,.presentation-btn{display:none!important}.layout{grid-template-columns:1.2fr 1fr!important}.scene{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><div class="brand-mark">🚦</div><div><div class="eyebrow">Intelligent transport systems</div><h1>Smart Traffic Control</h1></div></div>
+    <div class="presentation-tools">
+      <div class="presentation-clock"><strong id="presentationClock">--:--:--</strong><small id="presentationDate">Loading date…</small></div>
+      <span class="controller-health" id="controllerHealth">CONTROLLER HEALTHY</span>
+      <button class="presentation-btn" id="reportBtn" type="button">↓ Export report</button>
+      <button class="presentation-btn" id="printBtn" type="button">Print summary</button>
+      <button class="presentation-btn presentation-enter" id="presentationBtn" type="button">⛶ Presentation mode</button>
+      <button class="presentation-btn presentation-exit" id="exitPresentationBtn" type="button">Exit presentation</button>
+      <div class="demo-tag">● &nbsp; PROTOTYPE DEMO</div>
+    </div>
+  </header>
+  <section class="intro"><h2>Four-way intersection simulator</h2><p>South African left-hand traffic concept · Adaptive vehicle phases · Live controller monitoring</p></section>
+  <div class="alert-strip" id="alertStrip" role="status" aria-live="polite"><strong id="alertTitle">SYSTEM STATUS</strong><span class="alert-message" id="alertMessage">All simulated controller functions are operating normally.</span></div>
+  <main class="layout">
+    <section class="card intersection-card">
+      <div class="section-head"><div><h3>Intersection overview</h3><div class="subtle">Live road and signal visualisation</div></div><div class="live" id="runStatus">SYSTEM RUNNING</div></div>
+      <div class="scene" id="scene" aria-label="Top-down four-way road intersection with traffic signals and vehicles">
+        <div class="road-v"></div><div class="road-h"></div>
+        <div class="stop n"></div><div class="stop s"></div><div class="stop w"></div><div class="stop e"></div>
+        <div class="crosswalk n"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="crosswalk s"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="crosswalk w"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="crosswalk e"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <span class="direction dir-n">NORTH</span><span class="direction dir-s">SOUTH</span><span class="direction dir-w">WEST</span><span class="direction dir-e">EAST</span>
+        <div class="signal sig-n" data-axis="ns"><i class="lamp red"></i><i class="lamp amber"></i><i class="lamp green"></i></div>
+        <div class="signal sig-s" data-axis="ns"><i class="lamp red"></i><i class="lamp amber"></i><i class="lamp green"></i></div>
+        <div class="signal sig-w" data-axis="ew"><i class="lamp red"></i><i class="lamp amber"></i><i class="lamp green"></i></div>
+        <div class="signal sig-e" data-axis="ew"><i class="lamp red"></i><i class="lamp amber"></i><i class="lamp green"></i></div>
+        <!-- Dedicated right-turn lane markings and protected arrow signal heads -->
+        <span class="turn-lane n">↱</span><span class="turn-lane s">↱</span><span class="turn-lane w">↱</span><span class="turn-lane e">↱</span>
+        <span class="turn-lane-label n">RIGHT TURN</span><span class="turn-lane-label s">RIGHT TURN</span><span class="turn-lane-label w">RIGHT TURN</span><span class="turn-lane-label e">RIGHT TURN</span>
+        <div class="arrow-signal arrow-n" data-turn="n"><i class="arrow-lamp red">↱</i><i class="arrow-lamp amber">↱</i><i class="arrow-lamp green">↱</i></div>
+        <div class="arrow-signal arrow-s" data-turn="s"><i class="arrow-lamp red">↱</i><i class="arrow-lamp amber">↱</i><i class="arrow-lamp green">↱</i></div>
+        <div class="arrow-signal arrow-w" data-turn="w"><i class="arrow-lamp red">↱</i><i class="arrow-lamp amber">↱</i><i class="arrow-lamp green">↱</i></div>
+        <div class="arrow-signal arrow-e" data-turn="e"><i class="arrow-lamp red">↱</i><i class="arrow-lamp amber">↱</i><i class="arrow-lamp green">↱</i></div>
+        <div class="turn-car n" id="turnCarN">🚗</div><div class="turn-car s" id="turnCarS">🚙</div><div class="turn-car w" id="turnCarW">🚕</div><div class="turn-car e" id="turnCarE">🚗</div>
+        <!-- Pedestrian signals at all four corners: standing person = don't walk; walking person = walk -->
+        <div class="ped-signal ped-nw" data-ped="nw" aria-label="North-west pedestrian signal"><span class="ped-icon ped-stop">🧍</span><span class="ped-icon walk">🚶</span></div>
+        <div class="ped-signal ped-ne" data-ped="ne" aria-label="North-east pedestrian signal"><span class="ped-icon ped-stop">🧍</span><span class="ped-icon walk">🚶</span></div>
+        <div class="ped-signal ped-sw" data-ped="sw" aria-label="South-west pedestrian signal"><span class="ped-icon ped-stop">🧍</span><span class="ped-icon walk">🚶</span></div>
+        <div class="ped-signal ped-se" data-ped="se" aria-label="South-east pedestrian signal"><span class="ped-icon ped-stop">🧍</span><span class="ped-icon walk">🚶</span></div>
+        <!-- Pedestrian push buttons on each corner -->
+        <button class="ped-request req-nw" data-request="nw" aria-label="Request pedestrian crossing at north-west corner"><i class="request-led"></i> WALK</button>
+        <button class="ped-request req-ne" data-request="ne" aria-label="Request pedestrian crossing at north-east corner"><i class="request-led"></i> WALK</button>
+        <button class="ped-request req-sw" data-request="sw" aria-label="Request pedestrian crossing at south-west corner"><i class="request-led"></i> WALK</button>
+        <button class="ped-request req-se" data-request="se" aria-label="Request pedestrian crossing at south-east corner"><i class="request-led"></i> WALK</button>
+        <div class="vehicle v-n"></div><div class="vehicle v-n2"></div><div class="vehicle v-s"></div><div class="vehicle v-s2"></div><div class="vehicle v-w"></div><div class="vehicle v-w2"></div><div class="vehicle v-e"></div><div class="vehicle v-e2"></div>
+        <div class="emergency-vehicle" id="emergencyVehicle" aria-label="Simulated emergency vehicle">🚑</div>
+        <div class="center-island"><div class="phase">CURRENT PHASE</div><div class="phase-name" id="phaseName">N–S GREEN</div><div class="countdown" id="countdown">20</div><div class="sec">SECONDS</div></div>
+      </div>
+      <div class="legend"><span><i class="dot red"></i> Stop</span><span><i class="dot amber"></i> Prepare to stop</span><span><i class="dot green"></i> Proceed when safe</span></div>
+    </section>
+    <aside class="right-col">
+      <section class="card panel">
+        <div class="panel-title"><h3>Controller status</h3><span class="status-chip" id="controllerChip">ACTIVE</span></div>
+        <div class="stats">
+          <div class="stat"><div class="stat-label">North–South queue</div><div class="stat-value" id="nsCount">6</div><div class="stat-note">Vehicles waiting</div></div>
+          <div class="stat"><div class="stat-label">East–West queue</div><div class="stat-value" id="ewCount">4</div><div class="stat-note">Vehicles waiting</div></div>
+          <div class="stat"><div class="stat-label">Phase elapsed</div><div class="stat-value" id="elapsed">0s</div><div class="stat-note">Current phase</div></div>
+          <div class="stat"><div class="stat-label">Vehicles served</div><div class="stat-value" id="served">0</div><div class="stat-note">This session</div></div>
+        </div>
+      </section>
+      <section class="card panel">
+        <div class="panel-title"><h3>Approach monitoring</h3><span class="subtle">QUEUE LENGTH</span></div>
+        <div class="approaches">
+          <div><div class="approach"><div class="approach-label">North / South<small>North–South signal group</small></div><div class="queue" id="nsQueue">6</div></div><div class="bar"><i id="nsBar"></i></div></div>
+          <div><div class="approach"><div class="approach-label">East / West<small>East–West signal group</small></div><div class="queue" id="ewQueue">4</div></div><div class="bar"><i id="ewBar"></i></div></div>
+        </div>
+        <div class="adaptive-panel">
+          <div class="adaptive-head"><h4>◉ Adaptive traffic detection</h4><span class="adaptive-state" id="adaptiveModeLabel">ADAPTIVE ON</span></div>
+          <div class="detector-grid">
+            <div class="detector"><strong>North–South detector</strong><span id="nsDetectorText">Queue sensor · Initialising</span><b class="level" id="nsDensity">MEDIUM</b></div>
+            <div class="detector"><strong>East–West detector</strong><span id="ewDetectorText">Queue sensor · Initialising</span><b class="level" id="ewDensity">MEDIUM</b></div>
+          </div>
+          <p class="adaptive-explain" id="adaptiveDecision">Green time is adjusted using the simulated queue length, within the configured minimum and maximum.</p>
+          <button class="btn" id="adaptiveToggle" style="width:100%;margin-top:9px">Disable adaptive timing</button>
+        </div>
+        <div class="ped-status"><strong>Pedestrian requests</strong><span id="pedWaitStatus">No requests waiting</span></div>
+        <div class="ped-buttons"><button class="btn" id="requestAll">Request all crossings</button><button class="btn" id="clearRequests">Clear pending requests</button></div>
+        <p class="note">Queue values are simulated demand indicators for this software demonstration, not readings from physical road sensors.</p>
+      </section>
+      <section class="card panel">
+        <div class="panel-title"><h3>Simulation controls</h3><span class="subtle">OPERATOR PANEL</span></div>
+        <div class="controls"><button class="btn primary" id="toggleBtn">Ⅱ &nbsp; Pause</button><button class="btn" id="resetBtn">↻ &nbsp; Reset</button><button class="btn" id="addNS">+5 North–South</button><button class="btn" id="addEW">+5 East–West</button></div>
+        <p class="note">Use the demand buttons to simulate additional traffic arriving at either road.</p>
+        <div class="right-turn-panel">
+          <h4>↱ Dedicated right-turn requests · DEMO</h4>
+          <div class="right-turn-actions">
+            <button class="btn turn" id="turnN">↑ North right turn</button>
+            <button class="btn turn" id="turnS">↓ South right turn</button>
+            <button class="btn turn" id="turnW">← West right turn</button>
+            <button class="btn turn" id="turnE">→ East right turn</button>
+          </div>
+          <div class="turn-status" id="turnStatus" aria-live="polite">No right-turn requests waiting. Select an approach to queue a protected arrow phase.</div>
+        </div>
+        <div class="emergency-panel">
+          <h4>🚨 Emergency vehicle priority · DEMO</h4>
+          <div class="emergency-actions">
+            <button class="btn emergency" id="ambulanceNS">🚑 Ambulance · N–S</button>
+            <button class="btn emergency" id="fireEW">🚒 Fire engine · E–W</button>
+          </div>
+          <div class="emergency-status" id="emergencyStatus" aria-live="polite">No emergency request. Select a vehicle to simulate a priority request.</div>
+        </div>
+      </section>
+      <section class="card panel">
+        <div class="panel-title"><h3>Traffic monitoring &amp; analytics</h3><span class="subtle">LIVE SESSION</span></div>
+        <div class="analytics-grid">
+          <div class="analytics-stat"><small>Total vehicles detected</small><strong id="totalDetected">10</strong><em>Initial queue + simulated arrivals</em></div>
+          <div class="analytics-stat"><small>Vehicles processed</small><strong id="totalProcessed">0</strong><em>Vehicles cleared on green</em></div>
+          <div class="analytics-stat"><small>Estimated average wait</small><strong id="averageWait">—</strong><em>Queue-seconds / vehicles served</em></div>
+          <div class="analytics-stat"><small>Peak queue observed</small><strong id="peakQueue">6</strong><em id="peakDirection">North–South</em></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:13px;gap:8px"><strong style="font-size:.75rem">Current congestion</strong><span class="congestion-pill" id="congestionStatus">LOW</span></div>
+        <div class="analytics-chart" id="trafficChart" aria-label="Recent traffic queue history"></div>
+        <div class="analytics-legend"><span><i style="background:#4e8cff"></i>North–South</span><span><i style="background:#28d17c"></i>East–West</span></div>
+        <p class="note" id="peakTrafficNote">Peak traffic period will be identified as the simulation runs.</p>
+        <button class="btn" id="resetAnalytics" style="width:100%;margin-top:10px">Reset analytics</button>
+      </section>
+      <section class="card panel">
+        <div class="panel-title"><h3>Controller event log</h3><span class="subtle">LATEST EVENTS</span></div><div class="log" id="eventLog" aria-live="polite"></div>
+      </section>
+    </aside>
+  </main>
+  <footer class="footer"><strong>DEMONSTRATION ONLY</strong> · Timing values and traffic behaviour are illustrative. This prototype is not a certified traffic signal controller and must not operate real road signals.</footer>
+</div>
+<script>
+// Demonstration timings only; real intersections require site-specific engineering design.
+const TIMING={MIN_GREEN:7,MAX_GREEN:20,YELLOW:3,ALL_RED:2,WALK:8,FLASHING_DONT_WALK:5,EMERGENCY_GREEN:12,RIGHT_GREEN:6};
+const PHASES={
+ NS_GREEN:{ns:'green',ew:'red',label:'N–S GREEN',duration:TIMING.MAX_GREEN},
+ NS_YELLOW:{ns:'amber',ew:'red',label:'N–S AMBER',duration:TIMING.YELLOW},
+ ALL_RED_1:{ns:'red',ew:'red',label:'ALL RED',duration:TIMING.ALL_RED},
+ EW_GREEN:{ns:'red',ew:'green',label:'E–W GREEN',duration:TIMING.MAX_GREEN},
+ EW_YELLOW:{ns:'red',ew:'amber',label:'E–W AMBER',duration:TIMING.YELLOW},
+ ALL_RED_2:{ns:'red',ew:'red',label:'ALL RED',duration:TIMING.ALL_RED},
+ PED_WALK:{ns:'red',ew:'red',label:'PEDESTRIAN WALK',duration:TIMING.WALK},
+ PED_CLEAR:{ns:'red',ew:'red',label:'PED CLEARANCE',duration:TIMING.FLASHING_DONT_WALK},
+ EMERGENCY_NS_GREEN:{ns:'green',ew:'red',label:'EMERGENCY N–S',duration:TIMING.EMERGENCY_GREEN},
+ EMERGENCY_NS_YELLOW:{ns:'amber',ew:'red',label:'EMERGENCY N–S AMBER',duration:TIMING.YELLOW},
+ EMERGENCY_EW_GREEN:{ns:'red',ew:'green',label:'EMERGENCY E–W',duration:TIMING.EMERGENCY_GREEN},
+ EMERGENCY_EW_YELLOW:{ns:'red',ew:'amber',label:'EMERGENCY E–W AMBER',duration:TIMING.YELLOW},
+ RT_N_GREEN:{ns:'red',ew:'red',turn:'n',label:'NORTH RIGHT ARROW',duration:TIMING.RIGHT_GREEN},
+ RT_N_YELLOW:{ns:'red',ew:'red',turnAmber:'n',label:'NORTH RIGHT AMBER',duration:TIMING.YELLOW},
+ RT_S_GREEN:{ns:'red',ew:'red',turn:'s',label:'SOUTH RIGHT ARROW',duration:TIMING.RIGHT_GREEN},
+ RT_S_YELLOW:{ns:'red',ew:'red',turnAmber:'s',label:'SOUTH RIGHT AMBER',duration:TIMING.YELLOW},
+ RT_W_GREEN:{ns:'red',ew:'red',turn:'w',label:'WEST RIGHT ARROW',duration:TIMING.RIGHT_GREEN},
+ RT_W_YELLOW:{ns:'red',ew:'red',turnAmber:'w',label:'WEST RIGHT AMBER',duration:TIMING.YELLOW},
+ RT_E_GREEN:{ns:'red',ew:'red',turn:'e',label:'EAST RIGHT ARROW',duration:TIMING.RIGHT_GREEN},
+ RT_E_YELLOW:{ns:'red',ew:'red',turnAmber:'e',label:'EAST RIGHT AMBER',duration:TIMING.YELLOW}
+};
+const scene=document.getElementById('scene');
+const corners=['nw','ne','sw','se'];
+const $=id=>document.getElementById(id);
+let state='NS_GREEN',elapsed=0,ns=6,ew=4,served=0,running=true,interval=null;
+let totalDetected=10,queueSeconds=0,peakQueue=6,peakDirection='North–South',sessionSeconds=0,history=[];
+let adaptiveEnabled=true,greenTarget=0;
+let requests={nw:false,ne:false,sw:false,se:false};
+let activePedestrians=[];
+let emergencyRequest=null, emergencyActive=false, resumeAfterEmergency='NS_GREEN';
+const turnOrder=['n','s','w','e'];let rightTurnRequests={n:false,s:false,w:false,e:false};
+function log(message){const row=document.createElement('div');row.className='log-entry';const time=document.createElement('time');time.textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});row.append(time,document.createTextNode(message));$('eventLog').prepend(row);while($('eventLog').children.length>18)$('eventLog').lastChild.remove();}
+function pendingCount(){return corners.filter(c=>requests[c]).length;}
+function calculateGreenTarget(queue){
+ if(!adaptiveEnabled)return TIMING.MAX_GREEN;
+ // Demonstration model: larger detected queues receive more green, bounded by min/max.
+ return Math.max(TIMING.MIN_GREEN,Math.min(TIMING.MAX_GREEN,Math.round(TIMING.MIN_GREEN+Math.min(queue,10)*1.3)));
+}
+function densityLevel(queue){return queue>=10?'HIGH':queue>=5?'MEDIUM':'LOW';}
+function recordQueueSample(){
+ history.push({ns,ew});if(history.length>12)history.shift();
+ const combined=ns+ew,level=combined>=16?'HIGH':combined>=8?'MEDIUM':'LOW';
+ $('congestionStatus').textContent=level;$('congestionStatus').className='congestion-pill '+level.toLowerCase();
+ if(ns>peakQueue){peakQueue=ns;peakDirection='North–South';}if(ew>peakQueue){peakQueue=ew;peakDirection='East–West';}
+ $('totalDetected').textContent=totalDetected;$('totalProcessed').textContent=served;
+ $('averageWait').textContent=served?`${(queueSeconds/served).toFixed(1)}s`:'—';
+ $('peakQueue').textContent=peakQueue;$('peakDirection').textContent=peakDirection;
+ $('peakTrafficNote').textContent=combined>=16?'High congestion detected: consider reviewing phase allocation.':combined>=8?'Moderate congestion: adaptive timing is monitoring demand.':'Traffic demand is currently low.';
+ const chart=$('trafficChart');chart.innerHTML='';
+ const samples=history.length?history:[{ns,ew}];
+ samples.forEach((sample,index)=>{const col=document.createElement('div');col.className='chart-column';const bars=document.createElement('div');bars.className='chart-bars';const a=document.createElement('i'),b=document.createElement('i');a.style.height=Math.max(3,Math.min(100,sample.ns*7))+'%';b.style.height=Math.max(3,Math.min(100,sample.ew*7))+'%';b.className='ew';bars.append(a,b);const label=document.createElement('small');label.textContent=index===samples.length-1?'Now':`-${samples.length-1-index}`;col.append(bars,label);chart.append(col);});
+}
+function resetAnalytics(){totalDetected=ns+ew;queueSeconds=0;peakQueue=Math.max(ns,ew);peakDirection=ns>=ew?'North–South':'East–West';sessionSeconds=0;history=[];recordQueueSample();log('Traffic analytics reset for current queues');}
+function updateDetection(){
+ const nsLevel=densityLevel(ns),ewLevel=densityLevel(ew);
+ $('nsDetectorText').textContent=`Simulated queue sensor · ${ns} vehicles`;
+ $('ewDetectorText').textContent=`Simulated queue sensor · ${ew} vehicles`;
+ $('nsDensity').textContent=nsLevel;$('ewDensity').textContent=ewLevel;
+ $('nsDensity').className='level '+nsLevel.toLowerCase();$('ewDensity').className='level '+ewLevel.toLowerCase();
+ $('adaptiveModeLabel').textContent=adaptiveEnabled?'ADAPTIVE ON':'FIXED TIME';
+ $('adaptiveModeLabel').style.color=adaptiveEnabled?'#8ee9b7':'#ffd27b';
+ $('adaptiveToggle').textContent=adaptiveEnabled?'Disable adaptive timing':'Enable adaptive timing';
+ $('adaptiveDecision').textContent=adaptiveEnabled?`Next green allocation: N–S ${calculateGreenTarget(ns)}s · E–W ${calculateGreenTarget(ew)}s. Green is adjusted from detected queue size, within ${TIMING.MIN_GREEN}–${TIMING.MAX_GREEN}s.`:`Fixed-time mode: each vehicle green phase uses ${TIMING.MAX_GREEN}s. Simulated detectors continue monitoring queues.`;
+}
+function updatePedestrians(){
+ const pending=pendingCount();
+ $('pedWaitStatus').textContent=pending?`${pending} corner${pending===1?'':'s'} waiting`:'No requests waiting';
+ $('pedWaitStatus').classList.toggle('waiting',pending>0);
+ document.querySelectorAll('.ped-request').forEach(button=>{
+  const c=button.dataset.request;button.classList.toggle('pending',requests[c]);
+  button.classList.toggle('served',state==='PED_WALK'&&activePedestrians.includes(c));
+  button.setAttribute('aria-pressed',String(!!requests[c]));
+  button.innerHTML=`<i class="request-led"></i> ${requests[c]?'REQUESTED':'WALK'}`;
+ });
+ document.querySelectorAll('.ped-signal').forEach(signal=>{
+  const stop=signal.querySelector('.ped-stop'),walk=signal.querySelector('.walk');
+  const isWalking=state==='PED_WALK'&&activePedestrians.includes(signal.dataset.ped);
+  const isClear=state==='PED_CLEAR'&&activePedestrians.includes(signal.dataset.ped);
+  stop.classList.toggle('on',!isWalking);stop.classList.toggle('flash',isClear);
+  walk.classList.toggle('on',isWalking);
+ });
+}
+function render(){
+ const phase=PHASES[state];
+ document.querySelectorAll('.arrow-signal').forEach(head=>{const d=head.dataset.turn;const green=phase.turn===d,amber=phase.turnAmber===d;head.querySelectorAll('.arrow-lamp').forEach(lamp=>{lamp.classList.toggle('on',(green&&lamp.classList.contains('green'))||(amber&&lamp.classList.contains('amber'))||(!green&&!amber&&lamp.classList.contains('red')));});});
+ document.querySelectorAll('.turn-car').forEach(car=>car.classList.toggle('active',state===`RT_${car.id.slice(-1).toUpperCase()}_GREEN`));
+ const waitingTurns=turnOrder.filter(d=>rightTurnRequests[d]);$('turnStatus').textContent=waitingTurns.length?`Queued: ${waitingTurns.map(d=>d.toUpperCase()).join(', ')} · protected arrow phases are served one at a time.`:'No right-turn requests waiting. Select an approach to queue a protected arrow phase.';
+ document.querySelectorAll('.signal').forEach(signal=>{const colour=phase[signal.dataset.axis];signal.querySelectorAll('.lamp').forEach(lamp=>lamp.classList.toggle('on',lamp.classList.contains(colour)));});
+ const isPed=state==='PED_WALK'||state==='PED_CLEAR';
+ $('phaseName').textContent=phase.label;
+ const phaseDuration=(state==='NS_GREEN'||state==='EW_GREEN')?greenTarget:phase.duration;
+ $('countdown').textContent=Math.max(0,phaseDuration-elapsed);
+ $('countdown').style.color=isPed?'#7ee5ad':'';
+ $('elapsed').textContent=elapsed+'s';$('nsCount').textContent=ns;$('ewCount').textContent=ew;$('nsQueue').textContent=ns;$('ewQueue').textContent=ew;$('served').textContent=served;
+ $('nsBar').style.width=Math.min(100,ns*5)+'%';$('ewBar').style.width=Math.min(100,ew*5)+'%';updateDetection();recordQueueSample();
+ scene.classList.remove('moving-n','moving-s','moving-e','moving-w');scene.classList.toggle('ped-active',isPed||state.startsWith('EMERGENCY'));
+ if(running&&state==='NS_GREEN')scene.classList.add('moving-n','moving-s');
+ if(running&&state==='EW_GREEN')scene.classList.add('moving-e','moving-w');
+ const emergencyVehicle=$('emergencyVehicle');emergencyVehicle.className='emergency-vehicle'+(emergencyRequest||emergencyActive?' visible':'');
+ emergencyVehicle.classList.toggle('axis-ns',(emergencyRequest?.axis||emergencyActive?.axis)==='ns');
+ emergencyVehicle.classList.toggle('axis-ew',(emergencyRequest?.axis||emergencyActive?.axis)==='ew');
+ emergencyVehicle.textContent=(emergencyRequest?.type||emergencyActive?.type)==='fire'?'🚒':'🚑';
+ $('emergencyStatus').textContent=emergencyActive?`PRIORITY ACTIVE · ${emergencyActive.type==='fire'?'Fire engine':'Ambulance'} receiving ${emergencyActive.axis.toUpperCase()} green.`:emergencyRequest?`REQUEST QUEUED · ${emergencyRequest.type==='fire'?'Fire engine':'Ambulance'} for ${emergencyRequest.axis.toUpperCase()}. Current phase will clear safely first.`:'No emergency request. Select a vehicle to simulate a priority request.';
+ $('emergencyStatus').classList.toggle('active',!!emergencyActive);
+ $('runStatus').textContent=running?'SYSTEM RUNNING':'SYSTEM PAUSED';$('controllerChip').textContent=running?'ACTIVE':'PAUSED';
+ $('controllerChip').style.background=running?'#173c2e':'#49351c';$('controllerChip').style.color=running?'#7ee5ad':'#f3c779';
+ $('toggleBtn').innerHTML=running?'Ⅱ &nbsp; Pause':'▶ &nbsp; Resume';updatePedestrians();updatePresentationStatus();
+}
+function transition(next,reason){log(`${state.replaceAll('_',' ')} → ${next.replaceAll('_',' ')} · ${reason}`);state=next;elapsed=0;if(next==='NS_GREEN')greenTarget=calculateGreenTarget(ns);if(next==='EW_GREEN')greenTarget=calculateGreenTarget(ew);render();}
+function beginPedestrianPhase(){
+ activePedestrians=corners.filter(c=>requests[c]);
+ if(!activePedestrians.length){transition('NS_GREEN','vehicle cycle complete');return;}
+ activePedestrians.forEach(c=>requests[c]=false);
+ log(`Pedestrian requests accepted: ${activePedestrians.map(c=>c.toUpperCase()).join(', ')}`);
+ transition('PED_WALK','all vehicle signals red; pedestrian crossing enabled');
+}
+function requestEmergency(type,axis){
+ if(emergencyRequest||emergencyActive){log('An emergency request is already queued or being served; finish it before adding another.');return;}
+ emergencyRequest={type,axis};log(`${type==='fire'?'Fire engine':'Ambulance'} priority requested for ${axis.toUpperCase()}`);
+ $('emergencyVehicle').textContent=type==='fire'?'🚒':'🚑';render();
+}
+function startEmergency(){
+ if(!emergencyRequest)return false;
+ emergencyActive={...emergencyRequest};emergencyRequest=null;
+ resumeAfterEmergency='NS_GREEN';
+ transition(emergencyActive.axis==='ns'?'EMERGENCY_NS_GREEN':'EMERGENCY_EW_GREEN',`all-red clearance complete; ${emergencyActive.type==='fire'?'fire engine':'ambulance'} priority granted`);
+ return true;
+}
+function startRightTurn(){
+ const next=turnOrder.find(d=>rightTurnRequests[d]);if(!next)return false;rightTurnRequests[next]=false;transition(`RT_${next.toUpperCase()}_GREEN`,`protected right-turn arrow granted for ${next.toUpperCase()} approach; conflicting signals remain red`);return true;
+}
+function tick(){
+ if(!running)return;
+ elapsed++;sessionSeconds++;if(ns+ew>0)queueSeconds+=ns+ew;
+ if(state==='NS_GREEN'){
+  if(ns>0&&Math.random()<.75){ns--;served++;}if(Math.random()<.12){ns++;totalDetected++;}if(Math.random()<.28){ew++;totalDetected++;}
+  if(elapsed>=greenTarget)transition('NS_YELLOW',adaptiveEnabled?'adaptive green allocation completed':'fixed maximum demonstration green reached');
+  else if(elapsed>=TIMING.MIN_GREEN&&ns===0&&ew>0)transition('NS_YELLOW','north–south queue cleared; east–west demand waiting');
+ }else if(state==='NS_YELLOW'&&elapsed>=TIMING.YELLOW)transition('ALL_RED_1','amber interval complete; clearance interval');
+ else if(state==='ALL_RED_1'&&elapsed>=TIMING.ALL_RED){if(!startEmergency())transition('EW_GREEN','clearance interval complete');}
+ else if(state==='EW_GREEN'){
+  if(ew>0&&Math.random()<.75){ew--;served++;}if(Math.random()<.12){ew++;totalDetected++;}if(Math.random()<.28){ns++;totalDetected++;}
+  if(elapsed>=greenTarget)transition('EW_YELLOW',adaptiveEnabled?'adaptive green allocation completed':'fixed maximum demonstration green reached');
+  else if(elapsed>=TIMING.MIN_GREEN&&ew===0&&ns>0)transition('EW_YELLOW','east–west queue cleared; north–south demand waiting');
+ }else if(state==='EW_YELLOW'&&elapsed>=TIMING.YELLOW)transition('ALL_RED_2','amber interval complete; clearance interval');
+ else if(state==='ALL_RED_2'&&elapsed>=TIMING.ALL_RED){if(!startEmergency()){if(pendingCount()>0)beginPedestrianPhase();else if(!startRightTurn())transition('NS_GREEN','vehicle cycle complete; no pedestrian or right-turn requests');}}
+ else if(state.startsWith('RT_')&&state.endsWith('_GREEN')&&elapsed>=TIMING.RIGHT_GREEN){const d=state.split('_')[1].toLowerCase();transition(`RT_${d.toUpperCase()}_YELLOW`,`${d.toUpperCase()} right-turn arrow interval complete`);}
+ else if(state.startsWith('RT_')&&state.endsWith('_YELLOW')&&elapsed>=TIMING.YELLOW){transition('ALL_RED_2','right-turn amber complete; all-red clearance');}
+ else if(state==='PED_WALK'&&elapsed>=TIMING.WALK)transition('PED_CLEAR','walk interval complete; flashing dont-walk clearance');
+ else if(state==='PED_CLEAR'&&elapsed>=TIMING.FLASHING_DONT_WALK){activePedestrians=[];if(!startEmergency()){if(startRightTurn()){}else transition('NS_GREEN','pedestrian clearance complete; normal vehicle sequence resumed');}}
+ else if(state==='EMERGENCY_NS_GREEN'&&elapsed>=TIMING.EMERGENCY_GREEN)transition('EMERGENCY_NS_YELLOW','emergency movement interval complete; prepare to stop');
+ else if(state==='EMERGENCY_EW_GREEN'&&elapsed>=TIMING.EMERGENCY_GREEN)transition('EMERGENCY_EW_YELLOW','emergency movement interval complete; prepare to stop');
+ else if((state==='EMERGENCY_NS_YELLOW'||state==='EMERGENCY_EW_YELLOW')&&elapsed>=TIMING.YELLOW){emergencyActive=false;transition('ALL_RED_2','emergency amber complete; return to all-red clearance');}
+ else if(state==='ALL_RED_2'&&elapsed>=TIMING.ALL_RED&&!emergencyActive&&pendingCount()===0&&state==='ALL_RED_2'){/* normal all-red handling occurs above */}
+ render();
+}
+function requestCrossing(corner){
+ if(requests[corner]){log(`Pedestrian request already waiting at ${corner.toUpperCase()}`);return;}
+ if((state==='PED_WALK'||state==='PED_CLEAR')&&activePedestrians.includes(corner)){log(`Pedestrian crossing already active at ${corner.toUpperCase()}`);return;}
+ requests[corner]=true;log(`Pedestrian crossing requested at ${corner.toUpperCase()} corner`);render();
+}
+function updatePresentationStatus(){
+ const clock=new Date();
+ $('presentationClock').textContent=clock.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+ $('presentationDate').textContent=clock.toLocaleDateString([],{weekday:'short',day:'numeric',month:'long',year:'numeric'});
+ const combined=ns+ew,pending=pendingCount();let level='normal',title='SYSTEM STATUS',message='All simulated controller functions are operating normally.';
+ if(emergencyRequest||emergencyActive){level='critical';title='EMERGENCY PRIORITY';message=emergencyActive?'Emergency priority phase is active in the simulation.':'Emergency priority request is queued for the next safe clearance.';}
+ else if(combined>=16){level='critical';title='HIGH CONGESTION';message=`${combined} vehicles are queued across both approaches. Adaptive timing is monitoring demand.`;}
+ else if(pending>0||combined>=8||!running){level='warning';title=!running?'SIMULATION PAUSED':pending>0?'PEDESTRIAN REQUEST':'MODERATE CONGESTION';message=!running?'The simulation clock is paused. Resume to continue the demonstration.':pending>0?`${pending} pedestrian crossing request(s) are waiting for a safe phase.`:'Moderate queue levels detected; adaptive timing is active where enabled.';}
+ $('alertStrip').className='alert-strip'+(level==='normal'?'':' '+level);$('alertTitle').textContent=title;$('alertMessage').textContent=message;
+ const health=$('controllerHealth');health.textContent=level==='critical'?'ATTENTION REQUIRED':level==='warning'?'MONITORING':'CONTROLLER HEALTHY';health.className='controller-health'+(level==='normal'?'':' '+level);
+}
+function setPresentationMode(enabled){
+ document.documentElement.classList.toggle('presentation',enabled);
+ if(enabled&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});
+ if(!enabled&&document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
+}
+function exportSessionReport(){
+ const rows=[['Smart Traffic Control — Demonstration Session'],['Generated',new Date().toLocaleString()],['Mode','Software simulation only'],['Controller state',state],['Simulation status',running?'Running':'Paused'],['North–South queue',ns],['East–West queue',ew],['Vehicles detected',totalDetected],['Vehicles processed',served],['Estimated average wait (seconds)',served?(queueSeconds/served).toFixed(1):'Not available'],['Peak queue',peakQueue],['Peak queue direction',peakDirection],['Congestion level',$('congestionStatus').textContent],['Adaptive timing',adaptiveEnabled?'Enabled':'Disabled'],[],['Event time','Controller event']];
+ document.querySelectorAll('#eventLog .log-entry').forEach(entry=>{const time=entry.querySelector('time')?.textContent||'';rows.push([time,entry.textContent.replace(time,'').trim()]);});
+ const csv=rows.map(row=>row.map(value=>'"'+String(value??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`smart-traffic-demo-report-${new Date().toISOString().slice(0,10)}.csv`;document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);log('Session report exported as CSV');
+}
+function start(){clearInterval(interval);interval=setInterval(tick,1000);}
+$('toggleBtn').addEventListener('click',()=>{running=!running;log(running?'Simulation resumed':'Simulation paused');render();});
+$('resetBtn').addEventListener('click',()=>{state='NS_GREEN';elapsed=0;ns=6;ew=4;served=0;totalDetected=10;queueSeconds=0;peakQueue=6;peakDirection='North–South';sessionSeconds=0;history=[];greenTarget=calculateGreenTarget(ns);running=true;requests={nw:false,ne:false,sw:false,se:false};activePedestrians=[];emergencyRequest=null;emergencyActive=false;rightTurnRequests={n:false,s:false,w:false,e:false};$('eventLog').innerHTML='';log('Controller reset; simulation restarted at N–S GREEN');render();});
+$('addNS').addEventListener('click',()=>{ns+=5;totalDetected+=5;log('Five vehicles added to north–south demand');render();});
+$('addEW').addEventListener('click',()=>{ew+=5;totalDetected+=5;log('Five vehicles added to east–west demand');render();});
+$('adaptiveToggle').addEventListener('click',()=>{adaptiveEnabled=!adaptiveEnabled;greenTarget=calculateGreenTarget(state==='EW_GREEN'?ew:ns);log(adaptiveEnabled?'Adaptive signal timing enabled':'Fixed-time signal timing enabled');render();});
+document.querySelectorAll('.ped-request').forEach(button=>button.addEventListener('click',()=>requestCrossing(button.dataset.request)));
+$('requestAll').addEventListener('click',()=>{corners.forEach(c=>{if(!requests[c]&&!activePedestrians.includes(c))requests[c]=true;});log('Pedestrian crossing requested at all available corners');render();});
+$('clearRequests').addEventListener('click',()=>{const count=pendingCount();requests={nw:false,ne:false,sw:false,se:false};log(count?`${count} pending pedestrian request${count===1?'':'s'} cleared by operator`:'No pending pedestrian requests to clear');render();});
+$('resetAnalytics').addEventListener('click',resetAnalytics);
+$('ambulanceNS').addEventListener('click',()=>requestEmergency('ambulance','ns'));
+$('fireEW').addEventListener('click',()=>requestEmergency('fire','ew'));
+[['turnN','n'],['turnS','s'],['turnW','w'],['turnE','e']].forEach(([id,d])=>$(id).addEventListener('click',()=>{if(rightTurnRequests[d]){log(`${d.toUpperCase()} right-turn request already queued`);return;}rightTurnRequests[d]=true;log(`Dedicated right-turn requested for ${d.toUpperCase()} approach`);render();}));
+$('reportBtn').addEventListener('click',exportSessionReport);
+$('printBtn').addEventListener('click',()=>window.print());
+$('presentationBtn').addEventListener('click',()=>setPresentationMode(true));
+$('exitPresentationBtn').addEventListener('click',()=>setPresentationMode(false));
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)document.documentElement.classList.remove('presentation');});
+setInterval(updatePresentationStatus,1000);
+greenTarget=calculateGreenTarget(ns);log('Demo controller initialised at N–S GREEN with adaptive queue detection');render();start();
+</script>
+</body>
+</html>
